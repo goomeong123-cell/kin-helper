@@ -858,7 +858,8 @@ export function registerIpc(ipcMain: IpcMain) {
   // 상태를 갱신하면서 로그로도 남김 (어디서 멈추는지 화면에서 바로 보이게)
   const pushLog = (msg: string) => {
     autoStatus = msg;
-    const t = new Date().toLocaleTimeString('ko-KR', { hour12: false });
+    const now = new Date();
+    const t = `${now.getMonth() + 1}월 ${now.getDate()}일 ${now.toLocaleTimeString('ko-KR', { hour12: false })}`;
     autoLog.unshift(`[${t}] ${msg}`);
     if (autoLog.length > 12) autoLog.pop();
   };
