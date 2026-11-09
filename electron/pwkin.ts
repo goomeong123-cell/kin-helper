@@ -387,6 +387,22 @@ export async function pwAnswerQuestion(
 }
 
 /**
+ * 관전 모드에서 사람이 [등록]을 눌렀는지 확인 — 질문 탭을 새로고침해 '내 답변' 표시가 있는지 본다.
+ * (pwAnswerQuestion 의 '이미 답변한 질문' 판정과 같은 표시를 쓴다)
+ */
+export async function pwHasMyAnswer(ctx: BrowserContext): Promise<boolean> {
+  try {
+    const page = await activePage(ctx);
+    if (!/kin\.naver\.com/.test(page.url())) return false;
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30000 }).catch(() => {});
+    await human(1500, 2500);
+    return !!(await page.evaluate(`!!document.querySelector('._answerModifyButton, .my_answer')`).catch(() => false));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * 이 계정의 '크롬 창이 실제로' 어떤 IP로 나가는지 확인한다.
  * ★ 옵션에 프록시를 넣는 것과, 브라우저가 정말 그 IP로 나가는 건 다른 문제다.
  *   여기서 프록시 IP가 아닌 값이 나오면 계정이 VM 실제 IP로 접속 중이라는 뜻.

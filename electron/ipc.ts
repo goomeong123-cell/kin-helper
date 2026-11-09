@@ -38,6 +38,7 @@ import {
   pwReadOpenQuestion,
   pwFingerprintDiag,
   closeDoneTabs,
+  pwHasMyAnswer,
   runWarmupSession,
 } from './pwkin';
 
@@ -1520,7 +1521,20 @@ export function registerIpc(ipcMain: IpcMain) {
           autoNextResolve = resolve;
         });
         if (autoStop) break;
-        autoCount++;
+        // 사람이 실제로 등록했는지 확인해 기록한다. 어느 쪽이든 질문은 다시 고르지 않는다
+        // (안 그러면 같은 앱의 다른 계정이 같은 질문에 또 답변할 수 있다).
+        const posted = kinCtx ? await pwHasMyAnswer(kinCtx) : false;
+        if (posted) {
+          db()
+            .prepare("UPDATE answers SET status='posted', posted_at=? WHERE id=?")
+            .run([new Date().toISOString(), gen.answer.id]);
+          if (qrow?.id) db().prepare("UPDATE questions SET status='answered' WHERE id=?").run([qrow.id]);
+          autoCount++;
+          pushLog(`등록 확인 ✓ (${autoCount})`);
+        } else {
+          if (qrow?.id) db().prepare("UPDATE questions SET status='skipped' WHERE id=?").run([qrow.id]);
+          pushLog('등록된 내 답변이 안 보여 이 질문은 넘김 (다른 계정도 다시 고르지 않음)');
+        }
         await sleepRnd(4000, 10000);
         // 여러 계정이면 다음 계정으로 교대
         if (rotate && !autoStop) {
